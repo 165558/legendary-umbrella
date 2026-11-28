@@ -3,7 +3,7 @@ export default defineAppConfig({
   window: {
     backgroundColor: '#030b10',
     backgroundTextStyle: 'dark',
-    navigationStyle: 'custom',
+    navigationStyle: process.env.TARO_ENV === 'tt' ? 'default' : 'custom',
     navigationBarTitleText: '拾光孢园',
     navigationBarBackgroundColor: '#071b22',
     navigationBarTextStyle: 'white'
