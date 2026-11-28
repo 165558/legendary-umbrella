@@ -1,0 +1,2 @@
+<import src="../../base.ttml"/>
+<view style="{{__miniappSafeArea}}"><template is="taro_tmpl" data="{{root:root}}" /></view>
