@@ -78,10 +78,6 @@ $muted: rgba(156, 220, 210, 0.58);
   padding-top: calc(72px + env(safe-area-inset-top));
 }
 
-.page--tt .topbar {
-  padding-top: 24px;
-}
-
 .brandBlock {
   display: flex;
   flex-direction: column;
@@ -117,8 +113,6 @@ $muted: rgba(156, 220, 210, 0.58);
 
 .tideRow {
   display: flex;
-  flex-direction: column;
-  align-items: center;
   justify-content: center;
   margin-top: 26px;
 }
@@ -158,23 +152,6 @@ $muted: rgba(156, 220, 210, 0.58);
 
 .tideOn .tideTxt {
   color: #ffddab;
-}
-
-.tideTrack {
-  width: 240px;
-  height: 4px;
-  margin-top: 12px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: rgba(255, 217, 160, 0.12);
-}
-
-.tideProgress {
-  height: 100%;
-  border-radius: 999px;
-  background: #ffd9a0;
-  box-shadow: 0 0 12px rgba(255, 217, 160, 0.5);
-  transition: width 0.25s linear;
 }
 
 .domeZone {
@@ -253,26 +230,6 @@ $muted: rgba(156, 220, 210, 0.58);
   animation-direction: alternate;
 }
 
-.ecoNode {
-  position: absolute;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 54px;
-  height: 54px;
-  border: 1px solid;
-  border-radius: 50%;
-  background: rgba(4, 20, 26, 0.72);
-  box-shadow: 0 0 20px rgba(120, 255, 230, 0.16);
-  animation: ecoDrift 5s ease-in-out infinite alternate;
-}
-
-.ecoGlyph {
-  font-size: 25px;
-  font-weight: 600;
-}
-
 .readout {
   position: absolute;
   top: 0;
@@ -335,12 +292,9 @@ $muted: rgba(156, 220, 210, 0.58);
 
 .domeHint {
   margin-top: 30px;
-  padding: 0 16px;
   font-size: 22px;
-  line-height: 1.5;
-  letter-spacing: 3px;
-  text-align: center;
-  color: rgba(140, 210, 200, 0.5);
+  letter-spacing: 5px;
+  color: rgba(140, 210, 200, 0.42);
 }
 
 .statStrip {
@@ -480,14 +434,6 @@ $muted: rgba(156, 220, 210, 0.58);
 .genReady {
   border-color: rgba(120, 255, 230, 0.34);
   box-shadow: 0 0 26px rgba(80, 230, 205, 0.09), inset 0 0 26px rgba(80, 230, 205, 0.05);
-}
-
-.genDisabled .genAction {
-  opacity: 0.42;
-}
-
-.genRow:active {
-  background: rgba(20, 58, 62, 0.82);
 }
 
 .glyphWrap {
@@ -653,14 +599,6 @@ $muted: rgba(156, 220, 210, 0.58);
   box-shadow: 0 0 32px rgba(80, 230, 205, 0.18);
 }
 
-.bigBtnOn:active {
-  transform: scale(0.98);
-}
-
-.bigBtnDisabled {
-  opacity: 0.55;
-}
-
 .bigBtnTxt {
   font-size: 30px;
   font-weight: 600;
@@ -817,14 +755,5 @@ $muted: rgba(156, 220, 210, 0.58);
   }
   50% {
     box-shadow: 0 0 38px rgba(255, 200, 130, 0.28);
-  }
-}
-
-@keyframes ecoDrift {
-  0% {
-    transform: translate(-50%, -50%) translateY(4px);
-  }
-  100% {
-    transform: translate(-50%, -50%) translateY(-8px);
   }
 }

@@ -3,8 +3,6 @@ import {
   FIRST_TIDE_DELAY,
   GENERATORS,
   OFFLINE_CAP_SECONDS,
-  OFFLINE_EFFICIENCY,
-  OFFLINE_MIN_SECONDS,
   PRESTIGE_THRESHOLD,
   RING_BONUS,
   SAVE_VERSION,
@@ -143,82 +141,23 @@ export function prestige(state: GameState, now: number): GameState {
   }
 }
 
-export interface OfflineSettlement {
-  state: GameState
-  elapsed: number
-  gain: number
-}
-
-export function settleOffline(state: GameState, now: number): OfflineSettlement {
-  const elapsed = Math.min(
-    Math.max((now - state.lastSaved) / 1000, 0),
-    OFFLINE_CAP_SECONDS
-  )
-  const gain = elapsed > OFFLINE_MIN_SECONDS
-    ? baseRate(state) * ringMultiplier(state.rings) * elapsed * OFFLINE_EFFICIENCY
-    : 0
-  let nextTideAt = state.nextTideAt
-  if (nextTideAt <= now) {
-    const cycles = Math.floor((now - nextTideAt) / TIDE_INTERVAL) + 1
-    nextTideAt += cycles * TIDE_INTERVAL
-  }
-  return {
-    elapsed,
-    gain,
-    state: {
-      ...state,
-      dew: state.dew + gain,
-      lifetimeDew: state.lifetimeDew + gain,
-      lastTick: now,
-      lastSaved: now,
-      nextTideAt,
-      tideEndsAt: 0
-    }
-  }
-}
-
 export function advance(state: GameState, now: number): GameState {
-  const elapsedMs = now - state.lastTick
-  if (elapsedMs <= 0) return { ...state, lastTick: now }
-  if (elapsedMs > OFFLINE_MIN_SECONDS * 1000) return settleOffline(state, now).state
-
-  let cursor = state.lastTick
-  let nextTideAt = state.nextTideAt
-  let tideEndsAt = state.tideEndsAt
-  let gain = 0
-  const passiveRate = baseRate(state) * ringMultiplier(state.rings)
-
-  while (cursor < now) {
-    if (tideEndsAt > 0 && cursor >= tideEndsAt) tideEndsAt = 0
-    if (cursor >= nextTideAt) {
-      tideEndsAt = nextTideAt + TIDE_DURATION
-      nextTideAt += TIDE_INTERVAL
+  let next = state
+  if (now >= next.nextTideAt) {
+    next = {
+      ...next,
+      tideEndsAt: now + TIDE_DURATION,
+      nextTideAt: now + TIDE_INTERVAL
     }
-
-    const active = tideEndsAt > cursor
-    const tideBoundary = active ? tideEndsAt : now
-    const startBoundary = nextTideAt > cursor ? nextTideAt : now
-    const boundary = Math.min(now, tideBoundary, startBoundary)
-    const segmentMs = boundary - cursor
-    if (segmentMs <= 0) break
-
-    gain += passiveRate * (segmentMs / 1000) * (active ? TIDE_MULT : 1)
-    cursor = boundary
   }
-
-  if (tideEndsAt > 0 && now >= tideEndsAt) tideEndsAt = 0
-  if (now >= nextTideAt) {
-    tideEndsAt = nextTideAt + TIDE_DURATION
-    nextTideAt += TIDE_INTERVAL
-  }
-
+  const dt = Math.max(0, Math.min((now - state.lastTick) / 1000, OFFLINE_CAP_SECONDS))
+  if (dt <= 0) return { ...next, lastTick: now }
+  const gain = rateOf(next, now) * dt
   return {
-    ...state,
+    ...next,
     lastTick: now,
-    nextTideAt,
-    tideEndsAt,
-    dew: state.dew + gain,
-    lifetimeDew: state.lifetimeDew + gain
+    dew: next.dew + gain,
+    lifetimeDew: next.lifetimeDew + gain
   }
 }
 

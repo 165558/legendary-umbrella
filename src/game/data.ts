@@ -91,6 +91,5 @@ export const PRESTIGE_THRESHOLD = 1e6
 
 export const OFFLINE_EFFICIENCY = 0.5
 export const OFFLINE_CAP_SECONDS = 8 * 3600
-export const OFFLINE_MIN_SECONDS = 30
 
 export const SAVE_VERSION = 1

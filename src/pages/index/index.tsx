@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Text, View } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import { useGame } from '../../hooks/useGame'
-import { GENERATORS, PRESTIGE_THRESHOLD, TIDE_DURATION, TIDE_MULT, WICK_COST_GROWTH, WICK_BASE_COST } from '../../game/data'
+import { GENERATORS, PRESTIGE_THRESHOLD, TIDE_MULT, WICK_COST_GROWTH, WICK_BASE_COST } from '../../game/data'
 import {
   baseRate,
   bulkCost,
@@ -40,17 +40,6 @@ const SPORES = [
   { top: 40, left: 78, size: 12, delay: 4.8, duration: 7.6, color: 'rgba(160, 255, 220, 0.85)' }
 ]
 
-const ECO_POSITIONS = [
-  { top: 19, left: 30 },
-  { top: 18, left: 68 },
-  { top: 36, left: 13 },
-  { top: 35, left: 86 },
-  { top: 68, left: 14 },
-  { top: 69, left: 84 },
-  { top: 82, left: 31 },
-  { top: 81, left: 67 }
-]
-
 const TABS: Array<{ key: TabKey; label: string; sub: string }> = [
   { key: 'grow', label: '培育', sub: '孢灵' },
   { key: 'wick', label: '灯芯', sub: '轻触' },
@@ -64,12 +53,6 @@ export default function Index() {
   const [floats, setFloats] = useState<FloatText[]>([])
   const [tapKey, setTapKey] = useState(0)
   const floatId = useRef(0)
-  const floatTimers = useRef(new Set<ReturnType<typeof setTimeout>>())
-
-  useEffect(() => () => {
-    floatTimers.current.forEach((timer) => clearTimeout(timer))
-    floatTimers.current.clear()
-  }, [])
 
   const now = Date.now()
   const tideActive = isTideActive(state, now)
@@ -84,14 +67,6 @@ export default function Index() {
   const canRebirth = gainPreview > 0
   const progress = Math.min(100, (state.lifetimeDew / PRESTIGE_THRESHOLD) * 100)
   const firstRate = baseRate(state)
-  const tideRemaining = tideActive ? Math.max(0, Math.ceil((state.tideEndsAt - now) / 1000)) : 0
-  const tideProgress = tideActive ? Math.max(0, Math.min(100, (tideRemaining * 1000 / TIDE_DURATION) * 100)) : 0
-  let domeHint = '轻触穹顶 · 收集光露'
-  if (state.taps === 0) domeHint = '轻触穹顶 · 唤醒第一滴光露'
-  else if (firstRate === 0 && planPurchase(state, 0, 1)) domeHint = '微光苔已就绪 · 点击下方培育'
-  else if (firstRate === 0) domeHint = '继续轻触 · 15 光露可培育微光苔'
-  else if (state.wickLevel === 0 && canLightWick) domeHint = '灯芯已可拨亮 · 提升轻触收获'
-  else if (tideActive) domeHint = `潮汐正盛 · 全部产出 ×${TIDE_MULT}`
 
   const handleTap = () => {
     const value = tapValueOf(state, Date.now())
@@ -106,11 +81,9 @@ export default function Index() {
       top: 34 + Math.random() * 16
     }
     setFloats((prev) => [...prev.slice(-5), item])
-    const timer = setTimeout(() => {
+    setTimeout(() => {
       setFloats((prev) => prev.filter((f) => f.id !== id))
-      floatTimers.current.delete(timer)
     }, 900)
-    floatTimers.current.add(timer)
   }
 
   const handleBuy = (index: number) => {
@@ -161,7 +134,7 @@ export default function Index() {
   }
 
   return (
-    <View className={`page ${process.env.TARO_ENV === 'tt' ? 'page--tt' : ''}`}>
+    <View className='page'>
       <View className='sky'>
         <View className='starLayer starA' />
         <View className='starLayer starB' />
@@ -182,15 +155,10 @@ export default function Index() {
           <Text className='tideDot'>·</Text>
           <Text className='tideTxt'>
             {tideActive
-              ? `潮汐涌动 · ×${TIDE_MULT} · ${tideRemaining}s`
+              ? `潮汐涌动 · 全部产出 ×${TIDE_MULT}`
               : `距下次潮汐 ${tideCountdown}s`}
           </Text>
         </View>
-        {tideActive && (
-          <View className='tideTrack'>
-            <View className='tideProgress' style={{ width: `${tideProgress}%` }} />
-          </View>
-        )}
       </View>
 
       <View className='domeZone'>
@@ -213,25 +181,6 @@ export default function Index() {
               }}
             />
           ))}
-          {GENERATORS.map((gen, index) => {
-            if (!state.gens[index]) return null
-            const position = ECO_POSITIONS[index]
-            return (
-              <View
-                key={gen.id}
-                className='ecoNode'
-                style={{
-                  top: `${position.top}%`,
-                  left: `${position.left}%`,
-                  color: gen.tint,
-                  borderColor: gen.tint,
-                  animationDelay: `${index * -0.7}s`
-                }}
-              >
-                <Text className='ecoGlyph'>{gen.glyph}</Text>
-              </View>
-            )
-          })}
           <View className='readout'>
             <Text className='dewLabel'>光露</Text>
             <Text className='dewValue'>{fmt(state.dew)}</Text>
@@ -248,7 +197,7 @@ export default function Index() {
             +{fmt(f.value)}
           </Text>
         ))}
-        <Text className='domeHint'>{domeHint}</Text>
+        <Text className='domeHint'>轻触穹顶 · 收集光露</Text>
       </View>
 
       <View className='statStrip'>
@@ -306,7 +255,7 @@ export default function Index() {
             return (
               <View
                 key={gen.id}
-                className={`genRow ${plan ? 'genReady' : 'genDisabled'}`}
+                className={`genRow ${plan ? 'genReady' : ''}`}
                 onClick={() => handleBuy(index)}
               >
                 <View className='glyphWrap' style={{ borderColor: gen.tint }}>
@@ -323,9 +272,7 @@ export default function Index() {
                   <Text className='genRate'>每株 +{fmt(perSecond)} / 秒</Text>
                 </View>
                 <View className={`genAction ${plan ? 'actionReady' : ''}`}>
-                  <Text className='actionTop'>
-                    {amount === 'max' ? (plan ? `×${plan.count}` : '最大') : `×${amount}`}
-                  </Text>
+                  <Text className='actionTop'>{amount === 'max' ? '最大' : `×${amount}`}</Text>
                   <Text className='actionPrice'>{fmt(cost)}</Text>
                 </View>
               </View>
@@ -357,7 +304,7 @@ export default function Index() {
               <Text className='kvVal'>+{fmt((1 + (state.wickLevel + 1) * 2 + firstRate * 0.02) * ringMult * tideMult)}</Text>
             </View>
             <View
-              className={`bigBtn ${canLightWick ? 'bigBtnOn' : 'bigBtnDisabled'}`}
+              className={`bigBtn ${canLightWick ? 'bigBtnOn' : ''}`}
               onClick={handleWick}
             >
               <Text className='bigBtnTxt'>拨亮灯芯</Text>
@@ -401,7 +348,7 @@ export default function Index() {
               <Text className='kvVal'>{state.rings} · ×{ringMult.toFixed(1)}</Text>
             </View>
             <View
-              className={`bigBtn ${canRebirth ? 'bigBtnOn' : 'bigBtnDisabled'}`}
+              className={`bigBtn ${canRebirth ? 'bigBtnOn' : ''}`}
               onClick={handleRebirth}
             >
               <Text className='bigBtnTxt'>{canRebirth ? '迎接落日' : '微光尚浅'}</Text>

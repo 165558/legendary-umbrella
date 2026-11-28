@@ -2,9 +2,9 @@
 
 一款 100% 原创的放置养成游戏：在漂浮的玻璃孢园里做一名守灯人，轻触穹顶收集光露，培育会发光的孢灵，等待潮汐，然后用一轮落日换来更亮的年轮。
 
-- 在线试玩：https://37mk70rhwe1kcotpxtq.traesite.cn（仅自己可见）
+- 在线试玩：https://37mjhmtobtao1grnyvz.traesite.cn
 - 技术栈：Taro 4 + React 18 + TypeScript + Sass
-- 多端：H5 网页 / 微信小程序 / 抖音普通小程序（同一套源码）
+- 双端：H5 网页 / 微信小程序（同一套源码）
 
 ## 玩法
 
@@ -22,13 +22,9 @@ npm run dev:h5       # H5 开发
 npm run build:h5     # H5 生产构建，输出到 dist/
 npm run dev:weapp    # 微信小程序开发
 npm run build:weapp  # 微信小程序构建，输出到 dist/
-npm run dev:tt       # 抖音普通小程序开发
-npm run build:tt     # 抖音普通小程序构建，输出到 dist/
 ```
 
 微信小程序构建后，用微信开发者工具导入项目根目录即可预览（`project.config.json` 已指向 `./dist`）。
-
-抖音普通小程序构建后，用抖音开发者工具导入项目根目录（`project.tt.json` 已指向 `./dist`），再在工具中选择自己的 App ID。抖音端使用系统导航，不依赖页面结构自定义权限。本项目的抖音产物是普通小程序 `app.json` 体系，不是原生小游戏 `game.json` 工程；真机预览和上传需要在开发者工具中另行验证。
 
 ## 目录结构
 
