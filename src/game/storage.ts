@@ -49,7 +49,7 @@ export function loadGame(): GameState {
 
 export function saveGame(state: GameState): void {
   try {
-    Taro.setStorageSync(STORAGE_KEY, JSON.stringify({ ...state, lastSaved: Date.now() }))
+    Taro.setStorageSync(STORAGE_KEY, JSON.stringify(state))
   } catch (err) {
     console.warn('[gleamspore] save failed', err)
   }

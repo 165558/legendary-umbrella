@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
-import Taro from '@tarojs/taro'
-import { OFFLINE_CAP_SECONDS, OFFLINE_EFFICIENCY } from '../game/data'
+import Taro, { useDidHide, useDidShow } from '@tarojs/taro'
+import { OFFLINE_CAP_SECONDS } from '../game/data'
 import {
   advance,
+  advanceOffline,
   buyGenerator,
   createInitialState,
   fmt,
   fmtDuration,
   prestige,
-  rateOf,
   ringsGain,
   tapValueOf,
   upgradeWick
@@ -25,51 +25,70 @@ export function useGame() {
   const stateRef = useRef(state)
   stateRef.current = state
 
-  const offlineDone = useRef(false)
+  const applyState = (updater: (current: GameState) => GameState): GameState => {
+    const next = updater(stateRef.current)
+    stateRef.current = next
+    setState(next)
+    return next
+  }
+
+  const persist = (render = true) => {
+    const now = Date.now()
+    const next = { ...advance(stateRef.current, now), lastSaved: now }
+    stateRef.current = next
+    saveGame(next)
+    if (render) setState(next)
+  }
+
+  const resume = () => {
+    const now = Date.now()
+    const previous = stateRef.current
+    const elapsed = Math.min(
+      Math.max((now - previous.lastSaved) / 1000, 0),
+      OFFLINE_CAP_SECONDS
+    )
+    const next = { ...advanceOffline(previous, now), lastSaved: now }
+    const gain = next.dew - previous.dew
+    applyState(() => next)
+    saveGame(next)
+
+    if (elapsed > OFFLINE_MIN_SECONDS && gain > 0) {
+      Taro.showToast({
+        title: `离园 ${fmtDuration(elapsed)}，带回 ${fmt(gain)} 光露`,
+        icon: 'none',
+        duration: 3200
+      })
+    }
+  }
+
+  useDidHide(() => {
+    persist()
+  })
+
+  useDidShow(() => {
+    resume()
+  })
 
   useEffect(() => {
-    const now = Date.now()
-    if (!offlineDone.current) {
-      offlineDone.current = true
-      const loaded = stateRef.current
-      const elapsed = Math.min(
-        Math.max((now - loaded.lastSaved) / 1000, 0),
-        OFFLINE_CAP_SECONDS
-      )
-      if (elapsed > OFFLINE_MIN_SECONDS) {
-        const gain = rateOf(loaded, now) * elapsed * OFFLINE_EFFICIENCY
-        if (gain > 0) {
-          setState((prev) => ({
-            ...prev,
-            dew: prev.dew + gain,
-            lifetimeDew: prev.lifetimeDew + gain
-          }))
-          Taro.showToast({
-            title: `离园 ${fmtDuration(elapsed)}，带回 ${fmt(gain)} 光露`,
-            icon: 'none',
-            duration: 3200
-          })
-        }
-      }
-    }
+    resume()
 
     const tickTimer = setInterval(() => {
-      setState((prev) => advance(prev, Date.now()))
+      applyState((prev) => advance(prev, Date.now()))
     }, TICK_MS)
 
     const saveTimer = setInterval(() => {
-      saveGame(stateRef.current)
+      persist()
     }, SAVE_MS)
 
     return () => {
       clearInterval(tickTimer)
       clearInterval(saveTimer)
-      saveGame(stateRef.current)
+      persist(false)
     }
   }, [])
 
   const tap = () => {
-    setState((prev) => {
+    applyState((prev) => {
       const gain = tapValueOf(prev, Date.now())
       return {
         ...prev,
@@ -81,23 +100,23 @@ export function useGame() {
   }
 
   const buy = (index: number, amount: BuyAmount) => {
-    setState((prev) => buyGenerator(prev, index, amount))
+    applyState((prev) => buyGenerator(prev, index, amount))
   }
 
   const lightWick = () => {
-    setState((prev) => upgradeWick(prev))
+    applyState((prev) => upgradeWick(prev))
   }
 
   const rebirth = (): number => {
     const gain = ringsGain(stateRef.current.lifetimeDew)
     if (gain <= 0) return 0
-    setState((prev) => prestige(prev, Date.now()))
+    applyState((prev) => prestige(prev, Date.now()))
     return gain
   }
 
   const reset = () => {
     clearGame()
-    setState(createInitialState(Date.now()))
+    applyState(() => createInitialState(Date.now()))
   }
 
   return { state, tap, buy, lightWick, rebirth, reset }

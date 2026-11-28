@@ -3,6 +3,7 @@ import {
   FIRST_TIDE_DELAY,
   GENERATORS,
   OFFLINE_CAP_SECONDS,
+  OFFLINE_EFFICIENCY,
   PRESTIGE_THRESHOLD,
   RING_BONUS,
   SAVE_VERSION,
@@ -141,24 +142,68 @@ export function prestige(state: GameState, now: number): GameState {
   }
 }
 
-export function advance(state: GameState, now: number): GameState {
-  let next = state
-  if (now >= next.nextTideAt) {
-    next = {
-      ...next,
-      tideEndsAt: now + TIDE_DURATION,
-      nextTideAt: now + TIDE_INTERVAL
+function settle(
+  state: GameState,
+  now: number,
+  efficiency: number,
+  capSeconds?: number
+): GameState {
+  const start = capSeconds === undefined
+    ? state.lastTick
+    : Math.max(state.lastTick, now - capSeconds * 1000)
+  if (now <= start) return { ...state, lastTick: now }
+
+  let cursor = start
+  let nextTideAt = state.nextTideAt
+  let tideEndsAt = state.tideEndsAt
+  let gain = 0
+  const base = baseRate(state) * ringMultiplier(state.rings) * efficiency
+
+  const syncTide = () => {
+    if (tideEndsAt > cursor) return
+    tideEndsAt = 0
+
+    if (nextTideAt <= cursor && nextTideAt + TIDE_DURATION <= cursor) {
+      const missed = Math.floor((cursor - nextTideAt - TIDE_DURATION) / TIDE_INTERVAL) + 1
+      nextTideAt += missed * TIDE_INTERVAL
+    }
+    if (nextTideAt <= cursor) {
+      tideEndsAt = nextTideAt + TIDE_DURATION
+      nextTideAt += TIDE_INTERVAL
     }
   }
-  const dt = Math.max(0, Math.min((now - state.lastTick) / 1000, OFFLINE_CAP_SECONDS))
-  if (dt <= 0) return { ...next, lastTick: now }
-  const gain = rateOf(next, now) * dt
-  return {
-    ...next,
-    lastTick: now,
-    dew: next.dew + gain,
-    lifetimeDew: next.lifetimeDew + gain
+
+  while (cursor < now) {
+    syncTide()
+    const tideActive = tideEndsAt > cursor
+    const boundary = Math.min(now, tideActive ? tideEndsAt : nextTideAt)
+    const seconds = (boundary - cursor) / 1000
+    gain += base * (tideActive ? TIDE_MULT : 1) * seconds
+    cursor = boundary
   }
+  syncTide()
+
+  return {
+    ...state,
+    lastTick: now,
+    nextTideAt,
+    tideEndsAt,
+    dew: state.dew + gain,
+    lifetimeDew: state.lifetimeDew + gain
+  }
+}
+
+export function advance(state: GameState, now: number): GameState {
+  return settle(state, now, 1)
+}
+
+export function advanceOffline(state: GameState, now: number): GameState {
+  return settle(
+    { ...state, lastTick: state.lastSaved },
+    now,
+    OFFLINE_EFFICIENCY,
+    OFFLINE_CAP_SECONDS
+  )
 }
 
 const UNITS = ['', '万', '亿', '兆', '京', '垓']
