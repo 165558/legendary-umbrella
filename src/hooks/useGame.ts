@@ -14,6 +14,7 @@ import {
   upgradeWick
 } from '../game/engine'
 import { clearGame, loadGame, saveGame } from '../game/storage'
+import { showRewardedAd } from '../game/tt'
 import type { BuyAmount, GameState } from '../game/types'
 
 const TICK_MS = 250
@@ -100,5 +101,23 @@ export function useGame() {
     setState(createInitialState(Date.now()))
   }
 
-  return { state, tap, buy, lightWick, rebirth, reset }
+  /** 看完激励视频广告，奖励相当于当前 5 分钟的产出 */
+  const watchAdReward = async () => {
+    const ok = await showRewardedAd()
+    if (!ok) return
+    const now = Date.now()
+    const reward = rateOf(stateRef.current, now) * 300
+    if (reward <= 0) {
+      Taro.showToast({ title: '先培育孢灵，看广告收益更高', icon: 'none' })
+      return
+    }
+    setState((prev) => ({
+      ...prev,
+      dew: prev.dew + reward,
+      lifetimeDew: prev.lifetimeDew + reward
+    }))
+    Taro.showToast({ title: `广告奖励 +${fmt(reward)} 光露`, icon: 'none', duration: 2200 })
+  }
+
+  return { state, tap, buy, lightWick, rebirth, reset, watchAdReward }
 }

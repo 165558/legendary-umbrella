@@ -1,7 +1,8 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Text, View } from '@tarojs/components'
-import Taro from '@tarojs/taro'
+import Taro, { useShareAppMessage } from '@tarojs/taro'
 import { useGame } from '../../hooks/useGame'
+import { isTt, shareGame, setupShareMenu } from '../../game/tt'
 import { GENERATORS, PRESTIGE_THRESHOLD, TIDE_MULT, WICK_COST_GROWTH, WICK_BASE_COST } from '../../game/data'
 import {
   baseRate,
@@ -47,12 +48,21 @@ const TABS: Array<{ key: TabKey; label: string; sub: string }> = [
 ]
 
 export default function Index() {
-  const { state, tap, buy, lightWick, rebirth, reset } = useGame()
+  const { state, tap, buy, lightWick, rebirth, reset, watchAdReward } = useGame()
   const [tab, setTab] = useState<TabKey>('grow')
   const [amount, setAmount] = useState<BuyAmount>(1)
   const [floats, setFloats] = useState<FloatText[]>([])
   const [tapKey, setTapKey] = useState(0)
   const floatId = useRef(0)
+
+  useShareAppMessage(() => ({
+    title: '拾光孢园 · 一园微光，与你同眠',
+    path: '/pages/index/index'
+  }))
+
+  useEffect(() => {
+    setupShareMenu()
+  }, [])
 
   const now = Date.now()
   const tideActive = isTideActive(state, now)
@@ -216,6 +226,17 @@ export default function Index() {
           <Text className='statName'>单次轻触</Text>
         </View>
       </View>
+
+      {isTt && (
+        <View className='ttBar'>
+          <View className='ttBtn' onClick={shareGame}>
+            <Text className='ttBtnTxt'>分享给好友</Text>
+          </View>
+          <View className='ttBtn ttBtnGold' onClick={watchAdReward}>
+            <Text className='ttBtnTxt'>看广告领光露</Text>
+          </View>
+        </View>
+      )}
 
       <View className='tabBar'>
         {TABS.map((item) => (

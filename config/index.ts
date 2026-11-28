@@ -18,7 +18,8 @@ export default defineConfig<'webpack5'>(async (merge) => {
     sourceRoot: 'src',
     outputRoot: 'dist',
     plugins: [
-      "@tarojs/plugin-generator"
+      "@tarojs/plugin-generator",
+      "@tarojs/plugin-platform-tt"
     ],
     defineConstants: {
     },

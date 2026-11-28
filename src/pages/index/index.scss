@@ -757,3 +757,36 @@ $muted: rgba(156, 220, 210, 0.58);
     box-shadow: 0 0 38px rgba(255, 200, 130, 0.28);
   }
 }
+
+.ttBar {
+  display: flex;
+  gap: 18px;
+  margin-top: 22px;
+}
+
+.ttBtn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 0;
+  border-radius: 20px;
+  border: 1px solid rgba(120, 255, 230, 0.18);
+  background: rgba(12, 42, 48, 0.6);
+}
+
+.ttBtnGold {
+  border-color: rgba(255, 210, 140, 0.4);
+  background: linear-gradient(180deg, rgba(255, 205, 130, 0.2), rgba(255, 180, 90, 0.08));
+}
+
+.ttBtnTxt {
+  font-size: 25px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  color: #d6fff2;
+}
+
+.ttBtnGold .ttBtnTxt {
+  color: #ffe2b0;
+}
